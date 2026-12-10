@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.crx
+*.pem
+*.log
+test-results/
+playwright-report/
+boss-chat-structure*.json
+.env
+.env.*

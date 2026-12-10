@@ -1,0 +1,12 @@
+{
+  "name": "boss-resume-submission-plugin-chrome",
+  "version": "1.7.1",
+  "private": true,
+  "description": "Chrome extension for BOSS job communication and resume-image submission",
+  "scripts": {
+    "test:unit": "node --test runner.test.cjs",
+    "test": "node --test runner.test.cjs browser.test.cjs chat-images.test.cjs roundtrip.test.cjs"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
