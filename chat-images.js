@@ -130,7 +130,7 @@
       const blockUser = event => { if (event.isTrusted) blockClicks(event); };
       try {
         if ($('start').disabled) throw new Error('请先停止职位沟通或校准');
-        const file = $('resume-image').files[0];
+        const file = globalThis.BossResumeStore ? await BossResumeStore.getFile() : $('resume-image').files[0];
         if (!file || !['image/jpeg','image/png'].includes(file.type)) throw new Error('请先选择 JPG/PNG 简历图片');
         const selected = [...$('chat-targets').querySelectorAll('input:checked:not(:disabled)')].map(el => ({ ...targets[Number(el.dataset.index)] }));
         if (!selected.length) throw new Error('请先检查消息列表并勾选收件人');

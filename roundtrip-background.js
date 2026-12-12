@@ -1,5 +1,6 @@
-// 浏览器会话内保存队列和图片，不把图片写入网站存储或磁盘。
+// 队列仅保留在会话内；用户选择的简历独立保存在扩展本地存储。
 const KEY = 'boss-roundtrip-v1';
+const RESUME_KEY = 'boss-saved-resume-v1';
 let serial = Promise.resolve();
 const publicState = state => { if (!state) return null; const { file, ...rest } = state; return rest; };
 const isBoss = url => { try { const u = new URL(url); return u.origin === 'https://www.zhipin.com'; } catch { return false; } };
@@ -7,6 +8,13 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message?.scope !== KEY) return;
   const operation = serial.then(async () => {
     if (!sender.tab || !isBoss(sender.url)) throw new Error('仅支持 BOSS 页面');
+    if (message.action === 'resume-get') return (await chrome.storage.local.get(RESUME_KEY))[RESUME_KEY] || null;
+    if (message.action === 'resume-save') {
+      const file = message.file;
+      if (!['image/jpeg','image/png'].includes(file?.type) || !file.dataURL?.startsWith(`data:${file.type};base64,`) || file.dataURL.length > 7100000) throw new Error('简历图片无效或超过5MB');
+      await chrome.storage.local.set({ [RESUME_KEY]:file }); return true;
+    }
+    if (message.action === 'resume-delete') { await chrome.storage.local.remove(RESUME_KEY); return true; }
     let state = (await chrome.storage.session.get(KEY))[KEY];
     const save = () => chrome.storage.session.set({ [KEY]:state });
     if (message.action === 'start') {
@@ -50,16 +58,34 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       if (state.stage !== 'greeting') throw new Error('队列已停止');
       state.stage = 'await-chat'; state.updated = Date.now(); await save(); return publicState(state);
     }
+    if (message.action === 'open-chat') {
+      if (state.stage !== 'await-chat' || sender.tab.id !== state.owner || state.child) throw new Error('聊天窗口状态已改变');
+      if (!isBoss(message.url) || !/\/chat(?:[/?#]|$)/.test(new URL(message.url).pathname)) throw new Error('无法确认聊天链接');
+      const tab = await chrome.tabs.create({ url:message.url, openerTabId:state.owner, active:true });
+      state.child = tab.id; await save(); return true;
+    }
     if (message.action === 'return') {
       if (state.stage !== 'uploading') throw new Error('队列已停止');
       state.history[state.items[state.index].id + '|' + state.file.hash] = 'complete';
       const child = state.child;
-      state.index++; state.stage = state.index >= state.items.length ? 'done' : 'list'; state.child = null; state.updated = Date.now();
-      if (state.stage === 'done') delete state.file;
+      state.index++; state.stage = 'restoring'; state.child = null; state.updated = Date.now();
+      if (state.index >= state.items.length) delete state.file;
       await save();
-      await chrome.tabs.update(state.owner, { url:state.listURL, active:true });
+      if (child && child !== state.owner) {
+        // 原列表没有离开，无需重载，保留求职意向板块、筛选及滚动位置。
+        await chrome.tabs.update(state.owner, { active:true });
+      } else {
+        // 没有可用链接而由网站在同页跳转时，使用历史返回，避免重新打开推荐页。
+        await chrome.tabs.goBack(state.owner);
+        await chrome.tabs.update(state.owner, { active:true });
+      }
       if (child && child !== state.owner) await chrome.tabs.remove(child);
       return publicState(state);
+    }
+    if (message.action === 'restored') {
+      if (state.stage !== 'restoring' || sender.tab.id !== state.owner) throw new Error('原列表恢复状态已改变');
+      state.stage = state.index >= state.items.length ? 'done' : 'list'; state.updated = Date.now();
+      await save(); return publicState(state);
     }
     throw new Error('未知队列操作');
   });

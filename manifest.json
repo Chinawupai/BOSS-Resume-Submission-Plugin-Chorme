@@ -1,14 +1,32 @@
 {
   "manifest_version": 3,
   "name": "BOSS 当前页沟通助手",
-  "version": "1.7.1",
-  "permissions": ["storage"],
-  "host_permissions": ["https://www.zhipin.com/*"],
-  "background": { "service_worker": "roundtrip-background.js" },
+  "version": "1.8.1",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.zhipin.com/*"
+  ],
+  "background": {
+    "service_worker": "roundtrip-background.js"
+  },
   "description": "手动启动，依次处理当前职位列表的立即沟通及留在此页提示。",
-  "content_scripts": [{
-    "matches": ["https://www.zhipin.com/*"],
-    "js": ["runner.js", "chat-diagnostics.js", "chat-images.js", "roundtrip.js", "content.js"],
-    "run_at": "document_idle"
-  }]
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.zhipin.com/*"
+      ],
+      "js": [
+        "runner.js",
+        "chat-diagnostics.js",
+        "resume-store.js",
+        "chat-images.js",
+        "list-context.js",
+        "roundtrip.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

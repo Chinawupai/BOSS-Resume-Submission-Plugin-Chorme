@@ -2,7 +2,7 @@
 
 在 Chrome 中辅助处理 BOSS 直聘**求职端**职位列表的本地扩展。支持逐家发起沟通、进入对应聊天发送简历图片，再返回原职位列表处理下一项。
 
-当前版本：**v1.7.1** · Manifest V3 · 无需运行后端服务
+当前版本：**v1.8.1** · Manifest V3 · 无需运行后端服务
 
 [下载发布包](https://github.com/Chinawupai/BOSS-Resume-Submission-Plugin-Chorme/releases/latest) · [详细使用说明](使用说明.md) · [更新记录](CHANGELOG.md) · [提交问题](https://github.com/Chinawupai/BOSS-Resume-Submission-Plugin-Chorme/issues)
 
@@ -18,11 +18,11 @@
 
 ## 安装
 
-1. 从 [Releases](https://github.com/Chinawupai/BOSS-Resume-Submission-Plugin-Chorme/releases) 下载 `boss-resume-helper-v1.7.1.zip` 并解压。
+1. 从 [Releases](https://github.com/Chinawupai/BOSS-Resume-Submission-Plugin-Chorme/releases) 下载 `boss-resume-helper-v1.8.1.zip` 并解压。
 2. 在 Chrome 地址栏输入 `chrome://extensions`，打开右上角的**开发者模式**。
 3. 点击**加载未打包的扩展程序**（部分版本称“加载已解压的扩展程序”）。
 4. 选择解压后直接包含 `manifest.json` 的文件夹。
-5. 回到 BOSS 网页并刷新，右下角应出现 **BOSS 当前页沟通助手 v1.7.1**。
+5. 回到 BOSS 网页并刷新，右下角应出现 **BOSS 当前页沟通助手 v1.8.1**。
 
 不要点“打包扩展程序”：那个按钮用于生成扩展包，并不会安装本扩展。本仓库提供 ZIP，不提供带签名的 CRX，也没有上架 Chrome 应用商店。
 
@@ -41,7 +41,9 @@ git clone https://github.com/Chinawupai/BOSS-Resume-Submission-Plugin-Chorme.git
 5. 点击**逐家沟通并发图**。
 6. 等待队列完成；需要中断时点击**停止逐家队列**。
 
-图片只需为本轮队列选择一次。脚本会进入聊天、核对公司和职位，复核当前联系人身份，等待新的图片消息显示发送状态，再返回原搜索地址。支持同一标签页跳转，以及能够关联到原标签页的新聊天子标签页。
+图片首次选择后保存在当前 Chrome 配置的扩展本地存储中，刷新、批次完成或关机重启后自动恢复。可用“重新上传简历图片”更换，或“删除已保存图片”清除。卸载扩展或清除扩展数据会删除保存的图片。
+
+有可识别聊天链接时，助手在独立聊天标签页发送并关闭该页，切回始终保留的原职位页，因此板块、筛选、列表及滚动位置不因重新加载而丢失。网站只有脚本按钮时仍使用网站原本行为，同页跳转后使用浏览器历史返回；返回后会根据启动时保存的板块名称，点击原求职意向按钮，确认 active 选中状态稳定后才查找下一职位；无法恢复原板块时停止。
 
 首次使用建议先在较短列表中确认真实页面效果。运行期间不要刷新、修改搜索条件、关闭队列标签页或手动切换聊天。
 
@@ -68,7 +70,8 @@ git clone https://github.com/Chinawupai/BOSS-Resume-Submission-Plugin-Chorme.git
 
 - 作用域限制为 `https://www.zhipin.com/*`。
 - `storage` 权限用于在跨页面过程中保留队列和图片。
-- 逐家模式的图片暂存在扩展的 `chrome.storage.session`，正常网页脚本无法读取；完成、停止或关闭队列标签页后删除该图片。浏览器重启不自动恢复发送。
+- 简历图片保存在扩展的 `chrome.storage.local` 中，仅限当前浏览器配置，不使用云同步，也不写入项目或发布包。它会长期占用本机存储，直到更换、主动删除、清除扩展数据或卸载扩展。
+- 当前队列及其图片副本暂存在 `chrome.storage.session` 中；完成或停止后清除队列图片副本，保留独立保存的简历。重启后只恢复图片，不自动开始发送。
 - 所选图片通过 BOSS 网页原有上传入口发给目标会话；扩展没有另行配置上传或分析服务器。
 - 校准配置、沟通目标记录位于站点 `localStorage`；批量补发的尝试记录位于当前标签页 `sessionStorage`。这些站点存储不应被视为加密保管库。
 - 诊断导出会移除聊天正文、输入值、图片内容、链接和标识值，保留结构、类名、属性名称以及固定按钮文字。
@@ -84,7 +87,7 @@ git clone https://github.com/Chinawupai/BOSS-Resume-Submission-Plugin-Chorme.git
 - 网站若弹出尚未适配的图片预览确认窗口，脚本不会猜测发送按钮，会等待结果后停止。验证、登录及限额提示也需要手动处理。
 - 返回原列表后，如果页面未重新加载目标职位，队列会停止；不同标签页、清除站点数据或重启浏览器不保证复用全部防重发记录。
 
-**验证情况**：v1.6 的图片上传曾由用户在真实页面确认成功；v1.7 的逐家流程已被用户实际运行，v1.7.1 针对其身份误判问题修复。当前 v1.7.1 的 17 项本地模拟测试通过，但不代表所有真实网站场景都已验证。
+**验证情况**：v1.6 的图片上传曾由用户在真实页面确认成功；v1.7 的逐家流程已被用户实际运行，v1.7.1 针对其身份误判问题修复。v1.8.1 增加跨浏览器实例恢复、更换/删除图片及保留原板块的模拟验证，但不代表所有真实网站场景都已验证。
 
 ## 开发与测试
 
@@ -103,7 +106,9 @@ npm test
 | `manifest.json` | 扩展入口和权限 |
 | `content.js` | 悬浮面板、职位识别、校准及沟通操作 |
 | `runner.js` | 原职位列表的顺序执行逻辑 |
+| `resume-store.js` | 简历本地保存、自动恢复、更换及删除 |
 | `chat-images.js` | 聊天身份核对、图片上传和结果确认 |
+| `list-context.js` | 记录求职意向板块、返回后恢复并核对选中状态 |
 | `roundtrip.js` | 逐家公司跨页面流程 |
 | `roundtrip-background.js` | 扩展后台队列、会话存储、标签页管理 |
 | `chat-diagnostics.js` | 去正文的网页结构导出 |
@@ -119,8 +124,8 @@ powershell -NoProfile -File scripts/package.ps1
 
 输出位于 `dist/`：
 
-- `boss-resume-helper-v1.7.1.zip`
-- `boss-resume-helper-v1.7.1.zip.sha256`
+- `boss-resume-helper-v1.8.1.zip`
+- `boss-resume-helper-v1.8.1.zip.sha256`
 
 ZIP 只包含扩展运行文件、README 和使用说明，不包含依赖、测试、开发脚本或个人文件。解压后根目录就是可加载的扩展目录。
 

@@ -1,6 +1,6 @@
 {
   "name": "boss-resume-submission-plugin-chrome",
-  "version": "1.7.1",
+  "version": "1.8.1",
   "private": true,
   "description": "Chrome extension for BOSS job communication and resume-image submission",
   "scripts": {

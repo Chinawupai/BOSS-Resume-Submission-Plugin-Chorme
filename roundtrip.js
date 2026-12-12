@@ -31,13 +31,15 @@
       busy = true;
       try {
         if ($('start').disabled) throw new Error('请先停止其他操作');
-        const file = $('resume-image').files[0];
+        const file = globalThis.BossResumeStore ? await BossResumeStore.getFile() : $('resume-image').files[0];
         if (!file || !['image/jpeg','image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error('请先选择不超过5MB的 JPG/PNG 简历图片');
         const items = api.snapshot(), first = Number($('from').value);
         if (!Number.isInteger(first) || first < 1 || first > items.length) throw new Error('起始项不在当前列表范围内');
         const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(x => x.toString(16).padStart(2,'0')).join('');
         const dataURL = await new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
-        current = await rpc('start', { payload:{ items:items.slice(first-1), config:api.getConfig(), listURL:location.href, imageHash:hash, file:{ name:file.name,type:file.type,dataURL,hash } } });
+        const listContext = BossListContext.capture();
+        current = await rpc('start', { payload:{ items:items.slice(first-1), config:api.getConfig(), listURL:location.href, listContext, imageHash:hash, file:{ name:file.name,type:file.type,dataURL,hash } } });
+        if (listContext) log(`已记录返回板块：${listContext.label}`);
         log(`逐家队列已保存，共 ${current.items.length} 项；发图成功后自动回到此列表。`);
       } catch (error) { log(error.message); }
       finally { busy = false; }
@@ -56,6 +58,16 @@
           lastNotice = notice; return;
         }
         lock(true);
+        if (current.stage === 'restoring') {
+          if (current.viewer !== current.owner || location.href !== current.listURL) return;
+          if (!BossListContext.restore(current.listContext, `${current.runId}:${current.index}`)) {
+            if (Date.now() - current.updated > 20000) await stop(`返回后未能恢复原板块：${current.listContext?.label || '原列表'}`);
+            return;
+          }
+          log(`已恢复原板块：${current.listContext?.label || '原列表'}`);
+          await rpc('restored', { runId:current.runId });
+          return;
+        }
         const item = current.items[current.index];
         if (lastNotice !== notice) log(`逐家 ${current.index+1}/${current.items.length}：${item.label}（${current.stage}）`);
         lastNotice = notice;
@@ -66,6 +78,10 @@
         }
         if (current.stage === 'list') {
           if (location.href !== current.listURL) return;
+          if (!BossListContext.restore(current.listContext, `${current.runId}:${current.index}`)) {
+            if (Date.now() - current.updated > 20000) await stop('当前板块与启动时不一致，未继续投递');
+            return;
+          }
           api.setConfig(current.config);
           if (!api.hasItem(item)) {
             if (Date.now() - current.updated > 20000) await stop('返回列表后未找到原职位；请恢复原搜索条件并加载列表');
@@ -85,7 +101,16 @@
           await rpc('chat', { runId:current.runId });
           if (control.signal.aborted) throw new Error('已停止');
           // 直接点击这次沟通的继续沟通按钮，保留网站原本的路由/新标签页行为。
-          button.click(); ownedStage = false;
+          const link = button.closest('a[href]') || button.querySelector('a[href]');
+          let chatURL;
+          try { const url = new URL(link?.href); if (url.origin === location.origin && /\/chat(?:[/?#]|$)/.test(url.pathname)) chatURL = url.href; } catch { /* 网站按钮没有直接链接 */ }
+          if (chatURL) {
+            await rpc('open-chat', { runId:current.runId, url:chatURL });
+            // 关闭成功提示，原列表仍留在原板块。
+            const stay = [...document.querySelectorAll('button,a')].find(el => norm(el.textContent) === '留在此页' && el.getClientRects().length);
+            stay?.click();
+          } else button.click();
+          ownedStage = false;
         } else if (current.stage === 'await-chat') {
           const active = document.querySelectorAll('.chat-user .friend-content.selected');
           if (active.length !== 1 || !document.querySelector('.chat-conversation .btn-sendimg input[type=file]')) {

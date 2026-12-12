@@ -28,17 +28,18 @@
     strong{font-size:16px}p{margin:8px 0}button{cursor:pointer;padding:6px 10px;margin:3px;border:1px solid #aac4c7;border-radius:6px;background:#e9f8f6;color:#173b3a}button:disabled{opacity:.5;cursor:default}
     label{display:block;margin-top:6px}input{box-sizing:border-box;width:100%;padding:4px}pre{white-space:pre-wrap;max-height:180px;overflow:auto;font:12px/1.5 system-ui}details{margin-top:8px}
     section{max-height:85vh;overflow:auto}#image-preview{max-width:100%;max-height:140px;object-fit:contain}
-  </style><section><strong>BOSS 当前页沟通助手 v1.7.1</strong>
+  </style><section><strong>BOSS 当前页沟通助手 v1.8.1</strong>
   <p>处理启动时已加载的职位，不翻页。刷新后记录清空。</p>
   <label>从第几项开始（已发过第1项可填2）<input id="from" type="number" min="1" step="1" value="1"></label>
   <button id="scan">检查列表</button><button id="start">仅批量沟通</button><button id="stop" disabled>停止</button>
   <button id="calibrate">点选校准（先关弹窗）</button>
-  <p>先在下方选择简历图片，再启动逐家流程。</p>
+  <p>首次选择简历图片后自动保存在本机，重启后可直接启动逐家流程。</p>
   <button id="roundtrip-start">逐家沟通并发图</button><button id="roundtrip-stop" disabled>停止逐家队列</button>
   <details><summary>简历图片发送</summary>
     <p>“逐家沟通并发图”会进入聊天发图，再返回列表处理下一家；“仅批量沟通”只发招呼。</p>
     <label>选择简历照片<input id="resume-image" type="file" accept="image/jpeg,image/png"></label>
-    <p id="image-status">尚未选择图片。刷新页面后需重新选择。</p>
+    <button id="replace-image">重新上传简历图片</button><button id="delete-image">删除已保存图片</button>
+    <p id="image-status">正在检查本机保存的图片；首次使用请选择图片。</p>
     <img id="image-preview" hidden alt="所选简历图片预览">
     <div id="image-actions"></div>
     <button id="export-chat">导出聊天结构（去掉正文）</button>
@@ -68,6 +69,7 @@
     $('image-preview').src = url;
     $('image-status').textContent = `已选择 ${file.name}（${Math.ceil(file.size / 1024)} KB）；仅本地预览，未发送。`;
   };
+  globalThis.BossResumeStore?.mount(ui);
   $('export-chat').onclick = () => {
     try {
       if (controller || cancelPicking) throw new Error('请先停止当前操作再导出');
